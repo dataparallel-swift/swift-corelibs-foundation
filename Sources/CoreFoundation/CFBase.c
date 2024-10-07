@@ -255,19 +255,57 @@ static void __CFAllocatorSystemDeallocate(void *ptr, void *info) {
 #else
 
 static void *__CFAllocatorSystemAllocate(CFIndex size, CFOptionFlags hint, void *info) {
+#if DEPLOYMENT_RUNTIME_SWIFT
+    extern void* swift_slowAlloc(size_t size, size_t alignMask);
+#if !defined(__APPLE__) && (defined(__i686__) || (defined(__arm__) && !defined(__aarch64__)) || defined(_M_IX86) || defined(_M_ARM))
+    static const int align = 8;
+#else
+    static const int align = 16;
+#endif
+
+    void* ptr = swift_slowAlloc(size, align - 1);
+    if (hint == _CFAllocatorHintZeroWhenAllocating) {
+      memset(ptr, 0, size);
+    }
+    return ptr;
+#else
     if (hint == _CFAllocatorHintZeroWhenAllocating) {
         return calloc(1, size);
     } else {
         return malloc(size);
     }
+#endif
 }
 
 static void *__CFAllocatorSystemReallocate(void *ptr, CFIndex newsize, CFOptionFlags hint, void *info) {
+#if DEPLOYMENT_RUNTIME_SWIFT
+    extern void* swift_slowRealloc(void* ptr, size_t newSize, size_t alignMask);
+#if !defined(__APPLE__) && (defined(__i686__) || (defined(__arm__) && !defined(__aarch64__)) || defined(_M_IX86) || defined(_M_ARM))
+    static const int align = 8;
+#else
+    static const int align = 16;
+#endif
+
+    return swift_slowRealloc(ptr, newsize, align - 1);
+#else
     return realloc(ptr, newsize);
+#endif
 }
 
 static void __CFAllocatorSystemDeallocate(void *ptr, void *info) {
+#if DEPLOYMENT_RUNTIME_SWIFT
+    extern void swift_slowDealloc(void* ptr, size_t bytes, size_t alignMask);
+
+#if !defined(__APPLE__) && (defined(__i686__) || (defined(__arm__) && !defined(__aarch64__)) || defined(_M_IX86) || defined(_M_ARM))
+    static const int align = 8;
+#else
+    static const int align = 16;
+#endif
+
+    swift_slowDealloc(ptr, 0, align - 1);
+#else
     free(ptr);
+#endif
 }
 #endif
 
