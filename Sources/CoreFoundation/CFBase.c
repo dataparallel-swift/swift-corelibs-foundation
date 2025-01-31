@@ -106,7 +106,7 @@ CF_INLINE CFAllocatorPreferredSizeCallBack __CFAllocatorGetPreferredSizeFunction
 
 static const void * const __MallocDefaultZoneInfoPlaceholder = NULL;
 
-#if TARGET_OS_MAC
+#if TARGET_OS_MAC && !DEPLOYMENT_RUNTIME_SWIFT
 
 CF_PRIVATE void __CFAllocatorDeallocate(CFTypeRef cf);
 
